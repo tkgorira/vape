@@ -1,0 +1,13 @@
+{
+  "name": "VAPE Log",
+  "short_name": "VAPE",
+  "description": "VAPEログ管理アプリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#ffff00",
+  "icons": [
+    { "src": "icon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
