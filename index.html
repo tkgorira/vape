@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>VAPE Log</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d16;--card:#1a1a2e;--gold:#d4af37;--gold2:#f0d060;
+  --text:#e8e8f0;--muted:#8888aa;--border:#2a2a44;
+  --danger:#e74c3c;--success:#2ecc71;--info:#3498db;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;padding-bottom:80px}
+header{background:linear-gradient(135deg,#0d0d16,#1a1a2e);border-bottom:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+header h1{font-size:1.1rem;font-weight:700;color:var(--gold);letter-spacing:2px}
+header .sub{font-size:0.72rem;color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0d0d16;border-top:1px solid var(--border);display:flex;z-index:100}
+nav button{flex:1;background:none;border:none;color:var(--muted);padding:9px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:0.6rem;transition:color .2s}
+nav button.active{color:var(--gold)}
+nav button svg{width:20px;height:20px}
+main{max-width:600px;margin:0 auto;padding:14px}
+section{display:none}
+section.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.card-title{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.stat.hi{border-color:var(--gold)}
+.stat-val{font-size:1.7rem;font-weight:700;color:var(--gold);line-height:1.1}
+.stat-unit{font-size:0.68rem;color:var(--muted)}
+.stat-lbl{font-size:0.68rem;color:var(--muted);margin-top:3px}
+.form-group{margin-bottom:12px}
+label{display:block;font-size:0.78rem;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;background:#0a0a12;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:11px;font-size:0.95rem;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--gold)}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn-gold{background:linear-gradient(135deg,#c9a227,#f0d060);color:#0d0d16}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:7px 12px;width:auto;font-size:0.78rem}
+.puff-wrap{text-align:center;padding:16px 0}
+.puff-big{font-size:3.5rem!important;padding:18px!important;width:180px!important;border-radius:14px!important;border-color:var(--gold)!important;text-align:center}
+.toggle-header{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.toggle-header.open{border-radius:10px 10px 0 0;border-bottom-color:transparent}
+.toggle-body{display:none;background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:14px;margin-bottom:10px}
+.toggle-body.open{display:block}
+.ti{font-size:1.1rem;transition:transform .2s;display:inline-block}
+.ti.open{transform:rotate(90deg)}
+.list-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.list-item:last-child{border-bottom:none}
+.li-date{font-size:0.72rem;color:var(--muted)}
+.li-main{font-weight:600;font-size:0.95rem}
+.li-sub{font-size:0.78rem;color:var(--muted)}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:0.65rem;font-weight:600}
+.badge-gold{background:rgba(212,175,55,.15);color:var(--gold);border:1px solid var(--gold)}
+.badge-info{background:rgba(52,152,219,.15);color:var(--info);border:1px solid var(--info)}
+.badge-ok{background:rgba(46,204,113,.15);color:var(--success);border:1px solid var(--success)}
+.chart-box{position:relative;height:170px;margin:6px 0}
+.today-lbl{text-align:center;color:var(--muted);font-size:0.8rem;margin-bottom:14px}
+.today-lbl strong{color:var(--text)}
+.sec-title{font-size:1rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.empty{text-align:center;padding:32px;color:var(--muted);font-size:0.85rem}
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(16px);padding:11px 22px;border-radius:24px;font-size:0.88rem;font-weight:600;opacity:0;transition:all .3s;z-index:1000;white-space:nowrap;background:var(--success);color:#fff}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.puff-bar{height:5px;background:var(--border);border-radius:3px;margin-top:6px;overflow:hidden}
+.puff-fill{height:100%;border-radius:3px}
+.info-box{background:rgba(52,152,219,.08);border:1px solid rgba(52,152,219,.25);border-radius:8px;padding:10px;font-size:0.78rem;color:#87ceeb;margin-bottom:10px}
+.del-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px 6px;font-size:0.9rem;transition:color .2s;border-radius:4px}
+.del-btn:hover{color:var(--danger)}
+.edit-price{background:none;border:1px dashed var(--border);border-radius:6px;color:var(--gold);padding:3px 8px;font-size:0.75rem;cursor:pointer}
+.edit-price:hover{border-color:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:flex-start}
+.actions{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🌬 VAPE LOG</h1>
+    <div class="sub" id="hdrDate"></div>
+  </div>
+</header>
+
+<main>
+<!-- Dashboard -->
+<section id="s-dash" class="active">
+  <div class="grid2">
+    <div class="stat hi">
+      <div class="stat-val" id="sd-daily">—</div>
+      <div class="stat-unit">円/日</div>
+      <div class="stat-lbl">リキッド日割り</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="sd-today">—</div>
+      <div class="stat-unit">パフ</div>
+      <div class="stat-lbl">今日のパフ数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="sd-cdays">—</div>
+      <div class="stat-unit">日</div>
+      <div class="stat-lbl">コイル平均日数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="sd-cpuffs">—</div>
+      <div class="stat-unit">パフ</div>
+      <div class="stat-lbl">コイル平均パフ</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">パフ数（直近14日）</div>
+    <div class="chart-box"><canvas id="ch-puffs"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">リキッド日割りコスト推移</div>
+    <div id="liq-hint" class="info-box">リキッドの購入価格を入力すると表示されます</div>
+    <div class="chart-box"><canvas id="ch-liquid"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">コイル別パフ数（緑＝平均以上）</div>
+    <div class="chart-box"><canvas id="ch-coil"></canvas></div>
+  </div>
+</section>
+
+<!-- Today -->
+<section id="s-today">
+  <div class="today-lbl"><strong id="todayFull"></strong></div>
+  <div class="card">
+    <div class="card-title">今日のパフ数を入力</div>
+    <div class="puff-wrap">
+      <input type="number" class="puff-big" id="inp-puffs" min="0" max="9999" placeholder="0" inputmode="numeric">
+    </div>
+    <div id="puff-note" style="text-align:center;color:var(--muted);font-size:0.78rem;margin-bottom:10px"></div>
+    <button class="btn btn-gold" onclick="savePuffs()">保存する</button>
+  </div>
+
+  <div style="margin-bottom:10px">
+    <div class="toggle-header" id="th-coil" onclick="tog('coil')">
+      <span>🔧 コイル交換を記録</span><span class="ti" id="ti-coil">›</span>
+    </div>
+    <div class="toggle-body" id="tb-coil">
+      <div class="form-group"><label>交換日</label><input type="date" id="ci-date"></div>
+      <div class="form-group"><label>コイルの種類</label><input type="text" id="ci-type" placeholder="例: カンタルA1 28AWG 6巻"></div>
+      <div class="form-group"><label>抵抗値 (Ω)</label><input type="number" id="ci-res" step="0.01" placeholder="例: 1.28"></div>
+      <button class="btn btn-gold" onclick="saveCoil()">コイル交換を記録</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="toggle-header" id="th-liq" onclick="tog('liq')">
+      <span>💧 リキッドを記録</span><span class="ti" id="ti-liq">›</span>
+    </div>
+    <div class="toggle-body" id="tb-liq">
+      <div class="form-group"><label>購入日</label><input type="date" id="li-date"></div>
+      <div class="form-group"><label>ブランド・フレーバー</label><input type="text" id="li-brand" placeholder="例: ルーイ ストロベリー"></div>
+      <div class="form-group"><label>容量 (ml)</label><input type="number" id="li-ml" placeholder="例: 60"></div>
+      <div class="form-group"><label>購入金額 (円)</label><input type="number" id="li-price" placeholder="例: 1800"></div>
+      <div class="form-group"><label>備考</label><input type="text" id="li-note" placeholder="例: フル補充"></div>
+      <button class="btn btn-gold" onclick="saveLiquid()">リキッドを記録</button>
+    </div>
+  </div>
+</section>
+
+<!-- Liquid -->
+<section id="s-liquid">
+  <div class="sec-title">リキッド記録</div>
+  <div class="grid3">
+    <div class="stat"><div class="stat-val" id="ls-total">—</div><div class="stat-unit">円</div><div class="stat-lbl">総購入額</div></div>
+    <div class="stat hi"><div class="stat-val" id="ls-daily">—</div><div class="stat-unit">円/日</div><div class="stat-lbl">日割りコスト</div></div>
+    <div class="stat"><div class="stat-val" id="ls-month">—</div><div class="stat-unit">円/月</div><div class="stat-lbl">月額換算</div></div>
+  </div>
+  <div class="info-box">💡 価格未入力の場合は「価格を入力」ボタンから追加できます</div>
+  <div class="card">
+    <div class="card-title">購入履歴</div>
+    <div id="liq-list"></div>
+  </div>
+</section>
+
+<!-- Coil -->
+<section id="s-coil">
+  <div class="sec-title">コイル記録</div>
+  <div class="grid2">
+    <div class="stat"><div class="stat-val" id="cs-days">—</div><div class="stat-unit">日</div><div class="stat-lbl">平均使用日数</div></div>
+    <div class="stat hi"><div class="stat-val" id="cs-puffs">—</div><div class="stat-unit">パフ</div><div class="stat-lbl">平均パフ数</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">交換履歴</div>
+    <div id="coil-list"></div>
+  </div>
+</section>
+
+<!-- Data -->
+<section id="s-data">
+  <div class="sec-title">データ管理</div>
+  <div class="card">
+    <div class="card-title">Excelデータを初期読み込み</div>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px">VAPE.xlsxの記録をアプリに取り込みます（現在のデータは上書き）</p>
+    <button class="btn btn-outline" onclick="loadSeed()">既存データを読み込む</button>
+  </div>
+  <div class="card">
+    <div class="card-title">バックアップ</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline" onclick="exportData()" style="flex:1">📤 書き出し</button>
+      <label class="btn btn-outline" style="flex:1;text-align:center;cursor:pointer;line-height:1.4">
+        📥 読み込み<input type="file" accept=".json" onchange="importData(event)" style="display:none">
+      </label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="color:var(--danger)">危険ゾーン</div>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px">全データを削除します（元に戻せません）</p>
+    <button class="btn btn-danger" onclick="clearAll()">すべて削除</button>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button class="active" onclick="nav('dash',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    ダッシュボード
+  </button>
+  <button onclick="nav('today',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    今日の記録
+  </button>
+  <button onclick="nav('liquid',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L6 12a6 6 0 0 0 12 0L12 2z"/></svg>
+    リキッド
+  </button>
+  <button onclick="nav('coil',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
+    コイル
+  </button>
+  <button onclick="nav('data',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    データ
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Storage ──────────────────────────────────────────────
+const KEY = 'vape-log';
+const getData = () => { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : {puffs:[],coils:[],liquids:[]}; };
+const setData = d => localStorage.setItem(KEY, JSON.stringify(d));
+
+// ── Seed (from Excel) ─────────────────────────────────────
+const SEED = {
+  puffs:[
+    {id:'p1',date:'2026-03-14',n:432},
+    {id:'p2',date:'2026-03-15',n:492},
+    {id:'p3',date:'2026-03-16',n:370},
+    {id:'p4',date:'2026-03-17',n:696},
+    {id:'p5',date:'2026-03-18',n:344},
+    {id:'p6',date:'2026-03-19',n:672},
+    {id:'p7',date:'2026-03-20',n:420},
+    {id:'p8',date:'2026-03-21',n:819},
+    {id:'p9',date:'2026-03-22',n:460},
+    {id:'p10',date:'2026-03-23',n:894},
+    {id:'p11',date:'2026-03-25',n:753},
+    {id:'p12',date:'2026-03-27',n:762},
+  ],
+  coils:[
+    {id:'c1',date:'2026-03-14',type:'カンタルA1 28AW 6巻',res:'1.26',puffs:823},
+    {id:'c2',date:'2026-03-15',type:'カンタルA1 28AW 4巻',res:'1.0',puffs:696},
+    {id:'c3',date:'2026-03-17',type:'カンタルA1 24AWG 4巻',res:'0.39',puffs:672},
+    {id:'c4',date:'2026-03-19',type:'カンタルA1 28AW 6巻',res:'1.40',puffs:819},
+    {id:'c5',date:'2026-03-21',type:'カンタルA1 28',res:'1.07',puffs:894},
+    {id:'c6',date:'2026-03-23',type:'カンタルA1 28',res:'1.16',puffs:null},
+    {id:'c7',date:'2026-03-25',type:'6巻',res:'1.40',puffs:753},
+    {id:'c8',date:'2026-03-27',type:'6巻',res:'1.18',puffs:null},
+  ],
+  liquids:[
+    {id:'l1',date:'2026-03-14',brand:'ルーイ',ml:60,price:0,note:''},
+    {id:'l2',date:'2026-03-20',brand:'ルーイ',ml:20,price:0,note:''},
+    {id:'l3',date:'2026-03-21',brand:'ルーイ',ml:60,price:0,note:'フル補充'},
+  ]
+};
+
+function loadSeed() {
+  if (!confirm('Excelのデータを読み込みます。現在のデータは上書きされます。')) return;
+  setData(SEED);
+  toast('読み込みました！');
+  renderAll();
+}
+
+// ── Stats ─────────────────────────────────────────────────
+function calcStats(d) {
+  const today = todayStr();
+  const todayPuff = (d.puffs.find(p => p.date === today) || {}).n ?? null;
+
+  // daily liquid cost
+  const spent = d.liquids.reduce((s,l) => s + (l.price||0), 0);
+  let dailyCost = null, monthEst = null;
+  if (spent > 0 && d.liquids.length) {
+    const sorted = [...d.liquids].sort((a,b) => a.date > b.date ? 1 : -1);
+    const days = Math.max(1, daysBetween(sorted[0].date, today) + 1);
+    dailyCost = spent / days;
+    monthEst = dailyCost * 30;
+  }
+
+  // avg coil days
+  const cs = [...d.coils].sort((a,b) => a.date > b.date ? 1 : -1);
+  let avgDays = null;
+  if (cs.length > 1) {
+    let tot = 0, cnt = 0;
+    for (let i = 1; i < cs.length; i++) {
+      const dd = daysBetween(cs[i-1].date, cs[i].date);
+      if (dd > 0) { tot += dd; cnt++; }
+    }
+    if (cnt) avgDays = (tot/cnt).toFixed(1);
+  }
+
+  // avg coil puffs
+  const cp = d.coils.filter(c => c.puffs);
+  const avgPuffs = cp.length ? Math.round(cp.reduce((s,c) => s+c.puffs, 0) / cp.length) : null;
+
+  return {todayPuff, spent, dailyCost, monthEst, avgDays, avgPuffs};
+}
+
+// ── Render ────────────────────────────────────────────────
+let chP, chL, chC;
+
+function renderAll() {
+  const d = getData();
+  const s = calcStats(d);
+  renderDash(d, s);
+  renderTodaySection(d);
+  renderLiquidSection(d, s);
+  renderCoilSection(d, s);
+}
+
+function renderDash(d, s) {
+  g('sd-daily').textContent = s.dailyCost != null ? s.dailyCost.toFixed(0) : '—';
+  g('sd-today').textContent = s.todayPuff ?? '—';
+  g('sd-cdays').textContent = s.avgDays ?? '—';
+  g('sd-cpuffs').textContent = s.avgPuffs ?? '—';
+
+  // Puffs bar chart
+  const ps = [...d.puffs].sort((a,b) => a.date > b.date ? 1 : -1).slice(-14);
+  if (chP) chP.destroy();
+  chP = new Chart(g('ch-puffs'), {
+    type:'bar',
+    data:{labels:ps.map(p=>p.date.slice(5)),datasets:[{data:ps.map(p=>p.n),backgroundColor:'rgba(212,175,55,.45)',borderColor:'#d4af37',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8888aa',font:{size:9}},grid:{color:'#2a2a44'}},y:{ticks:{color:'#8888aa',font:{size:9}},grid:{color:'#2a2a44'}}}}
+  });
+
+  // Liquid running daily cost
+  const ls = [...d.liquids].filter(l=>l.price>0).sort((a,b)=>a.date>b.date?1:-1);
+  g('liq-hint').style.display = ls.length ? 'none' : '';
+  if (chL) chL.destroy();
+  const lLabels=[], lData=[];
+  if (ls.length) {
+    let cum=0;
+    ls.forEach(l => {
+      cum += l.price;
+      const days = Math.max(1, daysBetween(ls[0].date, l.date) + 1);
+      lLabels.push(l.date.slice(5));
+      lData.push((cum/days).toFixed(0));
+    });
+    // extend to today
+    const today = todayStr();
+    if (ls[ls.length-1].date < today) {
+      const days = Math.max(1, daysBetween(ls[0].date, today) + 1);
+      lLabels.push('今日');
+      lData.push((cum/days).toFixed(0));
+    }
+  }
+  chL = new Chart(g('ch-liquid'), {
+    type:'line',
+    data:{labels:lLabels,datasets:[{data:lData,borderColor:'#d4af37',backgroundColor:'rgba(212,175,55,.1)',fill:true,tension:.4,pointBackgroundColor:'#d4af37',pointRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8888aa',font:{size:9}},grid:{color:'#2a2a44'}},y:{ticks:{color:'#8888aa',font:{size:9},callback:v=>v+'円'},grid:{color:'#2a2a44'}}}}
+  });
+
+  // Coil puffs
+  const coilsP = d.coils.filter(c=>c.puffs).sort((a,b)=>a.date>b.date?1:-1);
+  const avg = s.avgPuffs || 1;
+  if (chC) chC.destroy();
+  chC = new Chart(g('ch-coil'), {
+    type:'bar',
+    data:{
+      labels:coilsP.map(c=>c.date.slice(5)),
+      datasets:[{
+        data:coilsP.map(c=>c.puffs),
+        backgroundColor:coilsP.map(c=>c.puffs>=avg?'rgba(46,204,113,.45)':'rgba(231,76,60,.45)'),
+        borderColor:coilsP.map(c=>c.puffs>=avg?'#2ecc71':'#e74c3c'),
+        borderWidth:1,borderRadius:4
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8888aa',font:{size:9}},grid:{color:'#2a2a44'}},y:{ticks:{color:'#8888aa',font:{size:9}},grid:{color:'#2a2a44'}}}}
+  });
+}
+
+function renderTodaySection(d) {
+  const today = todayStr();
+  const existing = d.puffs.find(p => p.date === today);
+  g('inp-puffs').value = existing ? existing.n : '';
+  g('puff-note').textContent = existing ? `現在: ${existing.n} パフ（上書き可）` : '';
+  g('ci-date').value = today;
+  g('li-date').value = today;
+}
+
+function renderLiquidSection(d, s) {
+  g('ls-total').textContent = s.spent ? s.spent.toLocaleString() : '—';
+  g('ls-daily').textContent = s.dailyCost != null ? s.dailyCost.toFixed(0) : '—';
+  g('ls-month').textContent = s.monthEst != null ? Math.round(s.monthEst).toLocaleString() : '—';
+
+  const ls = [...d.liquids].sort((a,b) => a.date > b.date ? -1 : 1);
+  g('liq-list').innerHTML = ls.length ? ls.map(l => `
+    <div class="list-item">
+      <div class="row">
+        <div>
+          <div class="li-date">${l.date}</div>
+          <div class="li-main">${l.brand||'—'}</div>
+          <div class="li-sub">${l.ml?l.ml+'ml · ':''}${l.price?l.price.toLocaleString()+'円':''} ${l.note?'· '+l.note:''}</div>
+        </div>
+        <div class="actions">
+          ${l.price ? `<span class="badge badge-gold">${l.price.toLocaleString()}円</span>` : `<button class="edit-price" onclick="editPrice('${l.id}')">価格を入力</button>`}
+          <button class="del-btn" onclick="delLiquid('${l.id}')">✕</button>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="empty">記録がありません</div>';
+}
+
+function renderCoilSection(d, s) {
+  g('cs-days').textContent = s.avgDays ?? '—';
+  g('cs-puffs').textContent = s.avgPuffs ?? '—';
+
+  const avg = s.avgPuffs || 1;
+  const cs = [...d.coils].sort((a,b) => a.date > b.date ? -1 : 1);
+  g('coil-list').innerHTML = cs.length ? cs.map(c => {
+    const pct = c.puffs ? Math.min(100,(c.puffs/avg)*100) : 0;
+    const above = c.puffs && c.puffs >= avg;
+    return `
+    <div class="list-item">
+      <div class="row">
+        <div>
+          <div class="li-date">${c.date}</div>
+          <div class="li-main">${c.type||'—'}</div>
+          <div class="li-sub">${c.res?c.res+'Ω':''}${c.puffs?' · '+c.puffs.toLocaleString()+' パフ':' · 使用中'}</div>
+        </div>
+        <div class="actions">
+          ${c.puffs ? `<span class="badge ${above?'badge-ok':'badge-gold'}">${c.puffs}</span>` : '<span class="badge badge-info">使用中</span>'}
+          <button class="del-btn" onclick="delCoil('${c.id}')">✕</button>
+        </div>
+      </div>
+      ${c.puffs ? `<div class="puff-bar"><div class="puff-fill" style="width:${pct}%;background:${above?'#2ecc71':'#d4af37'}"></div></div>` : ''}
+    </div>`}).join('') : '<div class="empty">記録がありません</div>';
+}
+
+// ── Actions ───────────────────────────────────────────────
+function savePuffs() {
+  const n = parseInt(g('inp-puffs').value);
+  if (!n || n < 0) { toast('パフ数を入力してください', true); return; }
+  const d = getData(), today = todayStr();
+  const i = d.puffs.findIndex(p => p.date === today);
+  if (i >= 0) d.puffs[i].n = n;
+  else d.puffs.push({id:'p'+Date.now(), date:today, n});
+  setData(d); toast('保存しました！'); renderAll();
+}
+
+function saveCoil() {
+  const date = g('ci-date').value, type = g('ci-type').value, res = g('ci-res').value;
+  if (!date) { toast('日付を入力してください', true); return; }
+  const d = getData();
+  // auto-calc puffs for previous coil if missing
+  const prev = [...d.coils].filter(c=>c.date<date).sort((a,b)=>a.date>b.date?-1:1)[0];
+  if (prev && prev.puffs === null) {
+    const p = d.puffs.filter(x=>x.date>=prev.date&&x.date<date).reduce((s,x)=>s+x.n,0);
+    if (p > 0) prev.puffs = p;
+  }
+  d.coils.push({id:'c'+Date.now(), date, type, res, puffs:null});
+  setData(d);
+  g('ci-type').value=''; g('ci-res').value='';
+  tog('coil'); toast('コイル交換を記録しました！'); renderAll();
+}
+
+function saveLiquid() {
+  const date=g('li-date').value, brand=g('li-brand').value;
+  const ml=parseFloat(g('li-ml').value)||0, price=parseFloat(g('li-price').value)||0;
+  const note=g('li-note').value;
+  if (!date) { toast('日付を入力してください', true); return; }
+  const d = getData();
+  d.liquids.push({id:'l'+Date.now(), date, brand, ml, price, note});
+  setData(d);
+  g('li-brand').value=''; g('li-ml').value=''; g('li-price').value=''; g('li-note').value='';
+  tog('liq'); toast('リキッドを記録しました！'); renderAll();
+}
+
+function editPrice(id) {
+  const p = prompt('購入金額を入力してください（円）');
+  if (p === null) return;
+  const price = parseFloat(p);
+  if (isNaN(price) || price < 0) { toast('正しい金額を入力してください', true); return; }
+  const d = getData();
+  const l = d.liquids.find(x => x.id === id);
+  if (l) { l.price = price; setData(d); renderAll(); toast('価格を更新しました！'); }
+}
+
+function delLiquid(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  const d = getData();
+  d.liquids = d.liquids.filter(l => l.id !== id);
+  setData(d); renderAll();
+}
+
+function delCoil(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  const d = getData();
+  d.coils = d.coils.filter(c => c.id !== id);
+  setData(d); renderAll();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(getData(),null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'vape-log-'+todayStr()+'.json'; a.click();
+}
+
+function importData(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (!d.puffs||!d.coils||!d.liquids) throw 0;
+      setData(d); toast('インポートしました！'); renderAll();
+    } catch { toast('ファイル形式が正しくありません', true); }
+  };
+  r.readAsText(f);
+}
+
+function clearAll() {
+  if (!confirm('本当にすべて削除しますか？')) return;
+  localStorage.removeItem(KEY); toast('削除しました'); renderAll();
+}
+
+// ── UI helpers ────────────────────────────────────────────
+function nav(name, btn) {
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name==='dash') renderAll();
+}
+
+function tog(id) {
+  const tb = g('tb-'+id), ti = g('ti-'+id), th = g('th-'+id);
+  tb.classList.toggle('open'); ti.classList.toggle('open'); th.classList.toggle('open');
+}
+
+function g(id) { return document.getElementById(id); }
+
+function todayStr() {
+  const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function daysBetween(a, b) {
+  return Math.round((new Date(b)-new Date(a))/(864e5));
+}
+
+function toast(msg, err=false) {
+  const t = g('toast'); t.textContent = msg;
+  t.style.background = err ? '#e74c3c' : '#2ecc71';
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ── Init ──────────────────────────────────────────────────
+(function() {
+  const d = new Date();
+  g('hdrDate').textContent = d.toLocaleDateString('ja-JP',{month:'long',day:'numeric'});
+  g('todayFull').textContent = d.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  renderAll();
+})();
+</script>
+</body>
+</html>
